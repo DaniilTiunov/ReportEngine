@@ -16,7 +16,7 @@ public class GetProcessCommand : IKiparisCommand
         JsonElement? arguments,
         CancellationToken cancellationToken)
     {
-        var process = await Current.Dispatcher.InvokeAsync(() =>
+        var response = await Current.Dispatcher.InvokeAsync(() =>
             {
                 var currentProcess = Process.GetCurrentProcess();
 
@@ -29,6 +29,6 @@ public class GetProcessCommand : IKiparisCommand
             DispatcherPriority.Normal,
             cancellationToken);
 
-        return JsonSerializer.SerializeToElement(process);
+        return JsonSerializer.SerializeToElement(response);
     }
 }

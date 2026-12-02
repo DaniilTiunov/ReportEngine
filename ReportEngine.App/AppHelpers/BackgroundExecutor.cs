@@ -1,4 +1,8 @@
 using System.Diagnostics;
+using System.Windows;
+using System.Windows.Threading;
+
+namespace ReportEngine.App.AppHelpers;
 
 public static class BackgroundExecutor
 {
@@ -13,5 +17,14 @@ public static class BackgroundExecutor
             Debug.WriteLine(ex);
             throw;
         }
+    }
+    
+    public static Task<T> RunAsync<T>(
+        Func<T> action,
+        CancellationToken cancellationToken = default)
+    {
+        return Application.Current.Dispatcher
+            .InvokeAsync(action, DispatcherPriority.Normal, cancellationToken)
+            .Task;
     }
 }

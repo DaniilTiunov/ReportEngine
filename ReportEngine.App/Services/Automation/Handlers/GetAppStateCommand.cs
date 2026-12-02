@@ -2,10 +2,12 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using ReportEngine.App.AppHelpers;
 using ReportEngine.App.Services.Automation.Route;
 using ReportEngine.App.ViewModels;
 using ReportEngine.Contracts.Commands;
 using ReportEngine.Contracts.Models.Project;
+using static System.Windows.Application;
 
 namespace ReportEngine.App.Services.Automation.Handlers;
 
@@ -24,16 +26,12 @@ public class GetAppStateCommand : IKiparisCommand
         JsonElement? arguments,
         CancellationToken cancellationToken)
     {
-        var state = await Application.Current.Dispatcher.InvokeAsync(() =>
+        var response = await BackgroundExecutor.RunAsync(() =>
             {
-                var viewModel = _serviceProvider
-                    .GetRequiredService<ProjectViewModel>();
-
+                var viewModel = _serviceProvider.GetRequiredService<ProjectViewModel>();
                 var project = viewModel.CurrentProjectModel;
-
-                var hasProject =
-                    project is not null && project.CurrentProjectId != 0;
-
+                var hasProject = project is not null && project.CurrentProjectId != 0;
+                
                 return new AppStateResult
                 {
                     IsReady = true,
@@ -42,10 +40,8 @@ public class GetAppStateCommand : IKiparisCommand
                     StandsCount =
                         hasProject ? project!.Stands.Count : null
                 };
-            },
-            DispatcherPriority.Normal,
-            cancellationToken);
+            }, cancellationToken);
 
-        return JsonSerializer.SerializeToElement(state);
+        return JsonSerializer.SerializeToElement(response);
     }
 }

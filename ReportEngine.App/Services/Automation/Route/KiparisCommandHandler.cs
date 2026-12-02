@@ -5,7 +5,6 @@ namespace ReportEngine.App.Services.Automation.Route;
 public class KiparisCommandHandler
 {
     private readonly Dictionary<string, IKiparisCommand> _commands;
-    private readonly IServiceProvider _serviceProvider;
 
     public KiparisCommandHandler(IEnumerable<IKiparisCommand> commands)
     {
@@ -19,23 +18,17 @@ public class KiparisCommandHandler
         CancellationToken cancellationToken)
     {
         if (request.ProtocolVersion != 1)
-        {
             return Error(request, "unsupported_protocol_version",
                 "Поддерживается версия протокола 1.");
-        }
 
         if (request.Id == Guid.Empty ||
             string.IsNullOrWhiteSpace(request.Command))
-        {
             return Error(request, "invalid_request",
                 "Необходимо передать id и command.");
-        }
 
         if (!_commands.TryGetValue(request.Command, out var command))
-        {
             return Error(request, "unknown_command",
                 "Неизвестная команда.");
-        }
 
         var data = await command.ExecuteAsync(
             request.Arguments,
@@ -49,7 +42,7 @@ public class KiparisCommandHandler
             Data = data
         };
     }
-    
+
     private static KiparisResponse Error(
         KiparisRequest request,
         string code,

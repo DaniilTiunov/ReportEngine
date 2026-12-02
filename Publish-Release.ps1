@@ -18,6 +18,8 @@ $BuildPath = "C:\Work\Prjs\ReportEngine\ReportEngine.App\bin\Release\net8.0-wind
 
 $UpdaterBuildPath = "C:\Work\Prjs\ReportEngine\ReportEngine.Updater\bin\Release\net8.0-windows"
 
+$AiAgentProject = Join-Path $PSScriptRoot "..\AiAgent\AiAgent.Control\AiAgent.Control.csproj"
+
 $ServerRoot = "P:\00 ОКП АСУ\01 Группа разработки ПО\Тиунов\releases"
 
 $LatestReleaseLocal = "C:\Work\Prjs\ReportEngine\latest.json"
@@ -102,7 +104,8 @@ function Copy-Build {
         Copy-Item `
             -Path $file.FullName `
             -Destination $destinationFile `
-            -Force
+            -Force `
+            -ErrorAction Stop
 
         $copied++
 
@@ -299,58 +302,74 @@ Write-ColorOutput `
     -Color "Green" `
     -Message "✅ Сервер доступен"
 
+$aiAgentBuildPath = Join-Path ([System.IO.Path]::GetTempPath()) ("Kiparis-AiAgent-" + [guid]::NewGuid())
 
-# ============================================================
-# СОЗДАНИЕ ПАПКИ РЕЛИЗА
-# ============================================================
+try {
+    Write-ColorOutput -Color "Cyan" -Message "Сборка AiAgent для Windows x64..."
+    dotnet publish $AiAgentProject -c Release -r win-x64 --self-contained true -o $aiAgentBuildPath
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $aiAgentBuildPath "AiAgent.Control.exe") -PathType Leaf)) {
+        throw "Не удалось собрать AiAgent для релиза."
+    }
 
-$releaseFolder = $Version
+    # ============================================================
+    # СОЗДАНИЕ ПАПКИ РЕЛИЗА
+    # ============================================================
 
-$releasePath = Join-Path `
-    $ServerRoot `
-    $releaseFolder
+    $releaseFolder = $Version
+
+    $releasePath = Join-Path `
+        $ServerRoot `
+        $releaseFolder
 
 
-if (Test-Path $releasePath) {
+    if (Test-Path $releasePath) {
+
+        Write-ColorOutput `
+            -Color "Yellow" `
+            -Message "`n⚠️ Папка $releaseFolder уже существует, перезаписываю..."
+
+        Remove-Item `
+            -Path $releasePath `
+            -Recurse `
+            -Force
+    }
+
+
+    New-Item `
+        -ItemType Directory `
+        -Path $releasePath `
+        -Force |
+            Out-Null
 
     Write-ColorOutput `
-        -Color "Yellow" `
-        -Message "`n⚠️ Папка $releaseFolder уже существует, перезаписываю..."
+        -Color "Green" `
+        -Message "`n✅ Создана папка релиза: $releaseFolder"
 
-    Remove-Item `
-        -Path $releasePath `
-        -Recurse `
-        -Force
+
+    # ============================================================
+    # КОПИРОВАНИЕ APP
+    # ============================================================
+
+    Write-ColorOutput `
+        -Color "Cyan" `
+        -Message "`n📁 Копирование ReportEngine.App..."
+
+    $appFiles = Copy-Build `
+        -SourcePath $BuildPath `
+        -DestinationPath $releasePath
+
+    Write-ColorOutput `
+        -Color "Green" `
+        -Message "✅ Скопировано файлов App: $appFiles"
+
+    $aiAgentFiles = Copy-Build -SourcePath $aiAgentBuildPath -DestinationPath (Join-Path $releasePath "AiAgent")
+    Write-ColorOutput -Color "Green" -Message "Скопировано файлов AiAgent: $aiAgentFiles"
 }
-
-
-New-Item `
-    -ItemType Directory `
-    -Path $releasePath `
-    -Force |
-        Out-Null
-
-Write-ColorOutput `
-    -Color "Green" `
-    -Message "`n✅ Создана папка релиза: $releaseFolder"
-
-
-# ============================================================
-# КОПИРОВАНИЕ APP
-# ============================================================
-
-Write-ColorOutput `
-    -Color "Cyan" `
-    -Message "`n📁 Копирование ReportEngine.App..."
-
-$appFiles = Copy-Build `
-    -SourcePath $BuildPath `
-    -DestinationPath $releasePath
-
-Write-ColorOutput `
-    -Color "Green" `
-    -Message "✅ Скопировано файлов App: $appFiles"
-
+finally {
+    if (Test-Path -LiteralPath $aiAgentBuildPath) {
+        Remove-Item -LiteralPath $aiAgentBuildPath -Recurse -Force
+    }
+}
 
 # ============================================================
 # СОЗДАНИЕ UPDATEINFO.JSON
@@ -486,7 +505,7 @@ if (Test-Path $LatestReleaseLocal) {
 # ИТОГ
 # ============================================================
 
-$totalFiles = $appFiles + $updaterFiles
+$totalFiles = $appFiles + $aiAgentFiles + $updaterFiles
 
 Write-ColorOutput `
     -Color "Green" `
@@ -515,6 +534,10 @@ Write-ColorOutput `
 Write-ColorOutput `
     -Color "Cyan" `
     -Message "   App файлов: $appFiles"
+
+Write-ColorOutput `
+    -Color "Cyan" `
+    -Message "   AiAgent:    $aiAgentFiles"
 
 Write-ColorOutput `
     -Color "Cyan" `
