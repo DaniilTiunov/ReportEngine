@@ -17,7 +17,11 @@ public class StandMapper : IRegister
             .Map(dest => dest.ExportDays, src => ImportNumber.ParseInteger(src.ExportDays));
 
         config.NewConfig<FrameDto, FormedFrame>()
-            .Map(dest => dest.Designe, src => src.Description);
+            .Map(dest => dest.Designe, src => src.Description)
+            .Map(dest => dest.Width, src => ImportNumber.Float(src.Width))
+            .Map(dest => dest.Height, src => ImportNumber.Float(src.Height))
+            .Map(dest => dest.Depth, src => ImportNumber.Float(src.Depth))
+            .Map(dest => dest.Weight, src => ImportNumber.Float(src.Weight));
         
         config.NewConfig<StandDto, StandModel>()
             .Map(dest => dest.Number, src => ImportNumber.ParseInteger(src.Number) ?? 0)

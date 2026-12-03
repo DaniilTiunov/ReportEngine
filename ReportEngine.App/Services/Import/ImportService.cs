@@ -1,6 +1,5 @@
 using MapsterMapper;
 using ReportEngine.App.Model.StandsModel;
-using ReportEngine.App.Services.Interfaces;
 using ReportEngine.App.ViewModels;
 using ReportEngine.Import.Dto;
 
@@ -9,7 +8,6 @@ namespace ReportEngine.App.Services.Import;
 public class ImportService : IImportService
 {
     private readonly IMapper _mapper;
-    private readonly IProjectService _projectService;
     
     public ImportService(
         IMapper mapper)
@@ -23,11 +21,11 @@ public class ImportService : IImportService
     {
         await projectViewModel.ResetProjectAsync(true);
 
-        await ImportProjectInfo(report.ProjectInfo, projectViewModel);
+        ImportProjectInfo(report.ProjectInfo, projectViewModel);
         ImportStands(report.Stands, projectViewModel);
     }
 
-    private async Task ImportProjectInfo(
+    private void ImportProjectInfo(
         ProjectInfoDto info,
         ProjectViewModel viewModel)
     {

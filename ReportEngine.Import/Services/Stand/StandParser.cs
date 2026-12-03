@@ -24,7 +24,7 @@ public class StandParser : IStandParser
         CellSerialNumber = "E2",
         CellWeight = "G4",
         CellStandSummCost = "G3",
-        CellDesigneStand = "G5",
+        CellDesigneStand = null,
         CellComments = "G5"
     };
 

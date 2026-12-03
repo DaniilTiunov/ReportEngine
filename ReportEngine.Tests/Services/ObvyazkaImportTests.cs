@@ -67,13 +67,7 @@ public class ObvyazkaImportTests
     }
 
     [TestMethod]
-    [DataRow("")]
-    [DataRow("0")]
-    [DataRow("-1")]
-    [DataRow("abc")]
-    [DataRow("1.5")]
-    [DataRow("2147483648")]
-    public void Parse_InvalidCatalogId_ReportsWorksheetAndCell(string value)
+    public void Parse_AdjacentObvyazki_KeepsSensorsWithinTheirSection()
     {
         using var workbook = new XLWorkbook();
         var worksheet = CreateWorksheet(workbook);

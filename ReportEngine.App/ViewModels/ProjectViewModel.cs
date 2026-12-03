@@ -1164,8 +1164,6 @@ public partial class ProjectViewModel : ObservableObject
         await _exceptionService.SafeExecuteAsync(async () =>
         {
             var loadedModel = await _projectService.LoadProjectInfoAsync(projectId);
-            if (loadedModel == null)
-                return;
 
             IsImportView = false;
             CurrentProjectModel = loadedModel;

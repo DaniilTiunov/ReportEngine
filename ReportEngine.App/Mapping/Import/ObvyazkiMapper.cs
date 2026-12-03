@@ -45,7 +45,6 @@ public class ObvyazkiMapper : IRegister
             KMCHCostPerUnit = src.KMCH.CostPerUnit,
             KMCHExportDays = ParseInt(src.KMCH.ExportDays),
             
-            ImageName = $"{src.ObvyazkaId}",
 
             AdditionalComponents = src.ObvAdditionalComponents
                 .Select(c => new ObvyazkaAdditionalEquipPurpose
