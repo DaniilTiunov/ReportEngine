@@ -4,6 +4,16 @@ namespace ReportEngine.Import.Services.Excel;
 
 public class ExcelAddressingService
 {
+    public int FindSectionStartRowInRange(IXLWorksheet worksheet, string categoryName, int startRow, int endRow)
+    {
+        return worksheet.CellsUsed().FirstOrDefault(cell =>
+                   cell.Address.RowNumber >= startRow && cell.Address.RowNumber <= endRow &&
+                   string.Equals(cell.GetString().Trim(), categoryName, StringComparison.OrdinalIgnoreCase))
+               ?.Address.RowNumber
+               ?? throw new InvalidOperationException(
+                   $"На листе '{worksheet.Name}' не найдена категория '{categoryName}'.");
+    }
+
     public int FindSectionStartRow(
         IXLWorksheet worksheet,
         string categoryName)

@@ -27,9 +27,14 @@ public class ComponentParser
 
     public List<ComponentDto> Parse(
         IXLWorksheet worksheet,
-        string categoryName)
+        string categoryName,
+        bool optional = false)
     {
         var components = new List<ComponentDto>();
+
+        if (optional && !worksheet.CellsUsed().Any(cell => string.Equals(
+                cell.GetString().Trim(), categoryName, StringComparison.OrdinalIgnoreCase)))
+            return components;
 
         var startRow = _excelAddressingService.FindSectionStartRow(
             worksheet, categoryName) + 2;

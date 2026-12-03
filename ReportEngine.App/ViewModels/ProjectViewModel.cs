@@ -1027,10 +1027,13 @@ public partial class ProjectViewModel : ObservableObject
 
         NewStand = new StandModel { Number = 1 };
 
-        var projects = await _projectRepository.GetAllAsync();
-        var maxProjNumber = projects?.Max(proj => proj.Number) ?? 0;
+        if (!isImportView)
+        {
+            var projects = await _projectRepository.GetAllAsync();
+            var maxProjNumber = projects?.Max(proj => (int?)proj.Number) ?? 0;
 
-        CurrentProjectModel.Number = maxProjNumber + 1;
+            CurrentProjectModel.Number = maxProjNumber + 1;
+        }
   
         InitializeTime();
         OnPropertyChanged(nameof(CurrentProjectModel));

@@ -120,11 +120,6 @@ public class ObvyazkiMapper : IRegister
 
     private static int? ParseInt(string? value)
     {
-        return string.IsNullOrWhiteSpace(value)
-            ? null
-            : int.Parse(
-                value.Trim(),
-                NumberStyles.Integer,
-                CultureInfo.InvariantCulture);
+        return ImportNumber.ParseInteger(value);
     }
 }

@@ -35,6 +35,8 @@ public class SaveImportService
             await SaveProjectInfoAsync(projectModel);
             await SaveStandsAsync(projectModel);
         });
+        
+        _notificationService.ShowInfo("Проект успешно импортирован!");
     }
 
     private async Task ValidateObvyazkiAsync(ProjectModel projectModel)
@@ -59,7 +61,7 @@ public class SaveImportService
         if (missingIds.Count > 0)
             throw new InvalidOperationException(
                 $"В справочнике не найдены обвязки с ID: {string.Join(", ", missingIds)}. " +
-                "Проверьте столбец K в импортируемом документе.");
+                "Проверьте столбец G в строке «Линия» импортируемого документа.");
     }
 
     private async Task SaveProjectInfoAsync(ProjectModel projectModel)
@@ -75,8 +77,6 @@ public class SaveImportService
             await SaveStandEquips(stand);
             await SaveFramesAsync(stand);
         }
-        
-        _notificationService.ShowInfo("Стенды успешно импортированы!");
     }
 
     private async Task SaveStandEquips(StandModel standModel)
@@ -87,8 +87,6 @@ public class SaveImportService
             standModel.Id, standModel.AllElectricalPurposesInStand);
         await _standService.AddCustomDrainageAsync(
             standModel.Id, standModel.AllDrainagePurposesInStand);
-        
-        _notificationService.ShowInfo("Комплектующие стенда успешно импортированы!");
     }
 
     private async Task SaveFramesAsync(StandModel standModel)
@@ -97,7 +95,5 @@ public class SaveImportService
         {
             await _standService.AddFrameToStandByNameAsync(standModel.Id, frame.Name);
         }
-        
-        _notificationService.ShowInfo("Рамы успешно импортированы");
     }
 }

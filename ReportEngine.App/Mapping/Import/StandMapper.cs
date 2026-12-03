@@ -9,10 +9,19 @@ public class StandMapper : IRegister
 {
     public void Register(TypeAdapterConfig config)
     {
+        config.NewConfig<ComponentDto, AdditionalEquipPurpose>()
+            .Map(dest => dest.ExportDays, src => ImportNumber.ParseInteger(src.ExportDays));
+        config.NewConfig<ComponentDto, ElectricalPurpose>()
+            .Map(dest => dest.ExportDays, src => ImportNumber.ParseInteger(src.ExportDays));
+        config.NewConfig<ComponentDto, DrainagePurpose>()
+            .Map(dest => dest.ExportDays, src => ImportNumber.ParseInteger(src.ExportDays));
+
         config.NewConfig<FrameDto, FormedFrame>()
             .Map(dest => dest.Designe, src => src.Description);
         
         config.NewConfig<StandDto, StandModel>()
+            .Map(dest => dest.Number, src => ImportNumber.ParseInteger(src.Number) ?? 0)
+            .Map(dest => dest.Devices, src => ImportNumber.ParseInteger(src.Devices) ?? 0)
             .Map(
                 dest => dest.AllAdditionalEquipPurposesInStand,
                 src => src.AdditionalPurposes)
