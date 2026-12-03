@@ -1,7 +1,4 @@
 using ClosedXML.Excel;
-using System.Globalization;
-using System.IO.Compression;
-using System.Xml.Linq;
 using ReportEngine.Import.Abstractions;
 using System.IO.Compression;
 
@@ -9,7 +6,7 @@ namespace ReportEngine.Import.Services.Excel;
 
 public class FileService : IFileService
 {
-    public Task<XLWorkbook> OpenFileAsXlwAsync(string filename)
+    public async Task<XLWorkbook> OpenFileAsXlwAsync(string filename)
     {
         return await Task.Run(() =>
         {

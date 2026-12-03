@@ -2,6 +2,7 @@
 using ReportEngine.Import.Configuration;
 using ReportEngine.Import.Dto;
 using ReportEngine.Import.Services.Excel;
+using System.Globalization;
 
 namespace ReportEngine.Import.Services.Stand;
 
@@ -99,21 +100,15 @@ public class ObvParser
     {
         for (var row = dataStartRow; row <= dataEndRow; row++)
         {
-            var component = _componentParser.ParseComponent(worksheet, row);
-            switch (component.Purpose?.Trim().ToUpperInvariant())
-            {
-                case "ЛИНИЯ": result.Line = component; break;
-                case "АРМАТУРА": result.Armature = component; break;
-                case "ТРОЙНИК": result.TreeSocket = component; break;
-                case "КМЧ": result.KMCH = component; break;
-                default:
-                    if (!component.IsEmpty()) result.ObvAdditionalComponents.Add(component);
-                    break;
-            }
+            var parsedComponent = _componentParser.ParseComponent(worksheet, row);
+
+            if (parsedComponent is null || parsedComponent.IsEmpty())
+                continue;
+
+            target.ObvAdditionalComponents.Add(parsedComponent);
         }
-        ParseSensors(worksheet, result, sensorsRow + 2, endRow);
-        return result;
     }
+
 
     private void ParseSensors(IXLWorksheet worksheet, ObvyazkaDto target, int dataStartRow, int dataEndRow)
     {

@@ -1,8 +1,5 @@
 ﻿using System.Globalization;
 using System.Windows;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using ReportEngine.App.Views;
 using ReportEngine.Domain.Database.Context;
@@ -72,23 +69,20 @@ public static class Startup
 
             SplashManager.SetStatus(
                 "Запуск приложения...");
-            
+
+            var mainWindow =
+                host.Services.GetRequiredService<MainWindow>();
+
+            app.MainWindow = mainWindow;
+            app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+
             SplashManager.Close();
 
             _ = host.StartAsync();
 
-            app.Run();
             Log.Information("Приложение запущено");
 
-            // using var aiAgent = StartAiAgent();
-            // try
-            // {
-            //     app.Run();
-            // }
-            // finally
-            // {
-            //     StopAiAgent(aiAgent);
-            // }
+            app.Run();
         }
         catch (Exception ex)
         {
@@ -103,55 +97,6 @@ public static class Startup
         }
     }
     
-    private static Process? StartAiAgent()
-    {
-        var directory = Path.Combine(AppContext.BaseDirectory, "AiAgent");
-        var executable = Path.Combine(directory, "AiAgent.Control.exe");
-        if (!File.Exists(executable))
-        {
-            Log.Warning("Веб-сервер AiAgent не найден по пути {Path}", executable);
-            return null;
-        }
-
-        try
-        {
-            return Process.Start(new ProcessStartInfo(executable)
-            {
-                WorkingDirectory = directory,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                ArgumentList = { "--urls", "http://127.0.0.1:5000" }
-            });
-        }
-        catch (Win32Exception ex)
-        {
-            Log.Warning(ex, "Не удалось запустить веб-сервер AiAgent");
-            return null;
-        }
-    }
-
-    private static void StopAiAgent(Process? process)
-    {
-        if (process is null)
-            return;
-
-        try
-        {
-            if (!process.HasExited)
-                process.Kill();
-
-            if (!process.WaitForExit(3000))
-                Log.Warning("Веб-сервер AiAgent не завершился за 3 секунды");
-        }
-        catch (InvalidOperationException) when (process.HasExited)
-        {
-        }
-        catch (Win32Exception ex)
-        {
-            Log.Warning(ex, "Не удалось остановить веб-сервер AiAgent");
-        }
-    }
-
     private static void SetCulture()
     {
         var culture = new CultureInfo("ru-RU");
