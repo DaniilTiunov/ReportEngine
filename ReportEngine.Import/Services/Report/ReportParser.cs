@@ -27,7 +27,8 @@ public class ReportParser : IReportParser
 
         return new ReportDto
         {
-            ProjectInfo = _projectInfoParser.Parse(worksheets.Last()),
+            ProjectInfo = _projectInfoParser.Parse(worksheets.First(sheet =>
+                string.Equals(sheet.Name.Trim(), "Проект", StringComparison.OrdinalIgnoreCase))),
             Stands = _standParser.Parse(worksheets)
         };
     }

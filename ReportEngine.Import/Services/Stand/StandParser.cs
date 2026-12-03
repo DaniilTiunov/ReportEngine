@@ -39,7 +39,8 @@ public class StandParser : IStandParser
     {
         var stands = new List<StandDto>();
 
-        foreach (var worksheet in worksheets.Take(worksheets.Count - 1))
+        foreach (var worksheet in worksheets.Where(sheet =>
+                     !string.Equals(sheet.Name.Trim(), "Проект", StringComparison.OrdinalIgnoreCase)))
         {
             var stand = ParseStand(worksheet);
             stands.Add(stand);
@@ -63,8 +64,8 @@ public class StandParser : IStandParser
             StandSummCost = worksheet.GetCellValue(_standCellConfig.CellStandSummCost),
             DesigneStand = worksheet.GetCellValue(_standCellConfig.CellDesigneStand),
             Comments = worksheet.GetCellValue(_standCellConfig.CellComments),
-            AdditionalPurposes = _componentParser.Parse(worksheet, "ДОПОЛНИТЕЛЬНЫЕ КОМПЛЕКТУЮЩИЕ И МЕТИЗЫ"),
-            DrainagePurposes = _componentParser.Parse(worksheet, "ДРЕНАЖ И КРЕПЛЕНИЕ ПО СТЕНДУ"),
+            AdditionalPurposes = _componentParser.Parse(worksheet, "Дополнительные комплектующие к стенду"),
+            DrainagePurposes = _componentParser.Parse(worksheet, "ДРЕНАЖ И КРЕПЛЕНИЕ ПО СТЕНДУ", optional: true),
             ElectricalPurposes = _componentParser.Parse(worksheet, "ЭЛЕКТРИЧЕСКИЕ КОМПОНЕНТЫ"),
             Frames = _frameParser.Parse(worksheet),
             StandObvs = _obvParser.Parse(worksheet)

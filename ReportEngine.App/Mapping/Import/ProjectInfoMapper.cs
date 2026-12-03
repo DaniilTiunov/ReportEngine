@@ -13,8 +13,8 @@ public class ProjectInfoMapper : IRegister
         try
         {
             config.NewConfig<ProjectInfoDto, ProjectModel>()
-                .Map(dest => dest.Number, src => ImportNumber.Int(src.Number))
-                .Map(dest => dest.StandCount, src => ImportNumber.Int(src.StandCount))
+                .Map(dest => dest.Number, src => ImportNumber.ParseInteger(src.Number) ?? 0)
+                .Map(dest => dest.StandCount, src => ImportNumber.ParseInteger(src.StandCount) ?? 0)
                 .Map(dest => dest.IsGalvanized,
                     src => ParseGalvanized(src.IsGalvanized))
                 .Map(

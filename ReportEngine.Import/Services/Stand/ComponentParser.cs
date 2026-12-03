@@ -27,12 +27,13 @@ public class ComponentParser
 
     public List<ComponentDto> Parse(
         IXLWorksheet worksheet,
-        string categoryName)
+        string categoryName,
+        bool optional = false)
     {
         var components = new List<ComponentDto>();
 
-        // В отчёте отсутствуют разделы, в которых нет комплектующих.
-        if (!worksheet.CellsUsed().Any(c => string.Equals(c.GetString().Trim(), categoryName, StringComparison.OrdinalIgnoreCase)))
+        if (optional && !worksheet.CellsUsed().Any(cell => string.Equals(
+                cell.GetString().Trim(), categoryName, StringComparison.OrdinalIgnoreCase)))
             return components;
 
         var startRow = _excelAddressingService.FindSectionStartRow(

@@ -10,22 +10,11 @@ public class StandMapper : IRegister
     public void Register(TypeAdapterConfig config)
     {
         config.NewConfig<ComponentDto, AdditionalEquipPurpose>()
-            .Map(dest => dest.Quantity, src => ImportNumber.Float(src.Quantity))
-            .Map(dest => dest.CostPerUnit, src => ImportNumber.Float(src.CostPerUnit))
-            .Map(dest => dest.Weight, src => ImportNumber.Float(src.Weight))
-            .Map(dest => dest.ExportDays, src => ImportNumber.Int(src.ExportDays));
-
+            .Map(dest => dest.ExportDays, src => ImportNumber.ParseInteger(src.ExportDays));
         config.NewConfig<ComponentDto, ElectricalPurpose>()
-            .Map(dest => dest.Quantity, src => ImportNumber.Float(src.Quantity))
-            .Map(dest => dest.CostPerUnit, src => ImportNumber.Float(src.CostPerUnit))
-            .Map(dest => dest.Weight, src => ImportNumber.Float(src.Weight))
-            .Map(dest => dest.ExportDays, src => ImportNumber.Int(src.ExportDays));
-
+            .Map(dest => dest.ExportDays, src => ImportNumber.ParseInteger(src.ExportDays));
         config.NewConfig<ComponentDto, DrainagePurpose>()
-            .Map(dest => dest.Quantity, src => ImportNumber.Float(src.Quantity))
-            .Map(dest => dest.CostPerUnit, src => ImportNumber.Float(src.CostPerUnit))
-            .Map(dest => dest.Weight, src => ImportNumber.Float(src.Weight))
-            .Map(dest => dest.ExportDays, src => ImportNumber.Int(src.ExportDays));
+            .Map(dest => dest.ExportDays, src => ImportNumber.ParseInteger(src.ExportDays));
 
         config.NewConfig<FrameDto, FormedFrame>()
             .Map(dest => dest.Designe, src => src.Description)
@@ -35,11 +24,8 @@ public class StandMapper : IRegister
             .Map(dest => dest.Weight, src => ImportNumber.Float(src.Weight));
         
         config.NewConfig<StandDto, StandModel>()
-            .Map(dest => dest.Number, src => ImportNumber.Int(src.Number))
-            .Map(dest => dest.Devices, src => ImportNumber.Int(src.Devices))
-            .Map(dest => dest.Width, src => ImportNumber.Float(src.Width))
-            .Map(dest => dest.Weight, src => ImportNumber.Float(src.Weight))
-            .Map(dest => dest.StandSummCost, src => ImportNumber.Decimal(src.StandSummCost))
+            .Map(dest => dest.Number, src => ImportNumber.ParseInteger(src.Number) ?? 0)
+            .Map(dest => dest.Devices, src => ImportNumber.ParseInteger(src.Devices) ?? 0)
             .Map(
                 dest => dest.AllAdditionalEquipPurposesInStand,
                 src => src.AdditionalPurposes)

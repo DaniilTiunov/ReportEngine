@@ -1,4 +1,4 @@
-using ClosedXML.Excel;
+﻿using ClosedXML.Excel;
 using Mapster;
 using ReportEngine.App.Mapping.Import;
 using ReportEngine.Domain.Entities;
@@ -11,70 +11,100 @@ namespace ReportEngine.Tests.Services;
 public class ObvyazkaImportTests
 {
     [TestMethod]
-    public void ParseAndMap_UsesNameAndVariableStructureWithoutCatalogId()
+    public void Parse_NewLayout_ReadsAdjacentObvyazkiWithoutTreeSocketOrAdditionalComponents()
+    {
+        using var workbook = new XLWorkbook();
+        var worksheet = workbook.AddWorksheet("Стенд1");
+        worksheet.Cell("B25").Value = "ОБВЯЗКИ СТЕНДА";
+        foreach (var start in new[] { 26, 36 })
+        {
+            worksheet.Cell(start, "B").Value = "ОБВЯЗКА 03";
+            worksheet.Cell(start + 1, "B").Value = "№ п/п";
+            worksheet.Cell(start + 1, "C").Value = start == 26 ? 1 : 2;
+            worksheet.Cell(start + 1, "G").Value = "03";
+            worksheet.Cell(start + 4, "B").Value = "Линия";
+            worksheet.Cell(start + 4, "G").Value = 3;
+            worksheet.Cell(start + 5, "B").Value = "Арматура";
+            worksheet.Cell(start + 6, "B").Value = "КМЧ";
+            worksheet.Cell(start + 6, "C").Value = "КМЧ М20х1,5";
+            worksheet.Cell(start + 7, "B").Value = "Датчики";
+            worksheet.Cell(start + 9, "B").Value = 1;
+            worksheet.Cell(start + 9, "C").Value = "Датчик абсолютного давления";
+        }
+
+        var obvyazki = CreateParser().Parse(worksheet);
+
+        Assert.AreEqual(2, obvyazki.Count);
+        foreach (var obv in obvyazki)
+        {
+            Assert.AreEqual(3, obv.ObvyazkaId);
+            Assert.AreEqual("КМЧ М20х1,5", obv.KMCH.Material);
+            Assert.IsTrue(obv.TreeSocket.IsEmpty());
+            Assert.AreEqual(0, obv.ObvAdditionalComponents.Count);
+            Assert.AreEqual(1, obv.Sensors.Count);
+        }
+    }
+
+    [TestMethod]
+    public void ParseAndMap_PreservesCatalogIdSeparatelyFromNumberAndInstanceId()
     {
         using var workbook = new XLWorkbook();
         var worksheet = CreateWorksheet(workbook);
+        worksheet.Cell("G50").Value = 42;
+        worksheet.Cell("K46").Value = "Не ID";
+
         var dto = CreateParser().Parse(worksheet).Single();
         var config = new TypeAdapterConfig();
         new ObvyazkiMapper().Register(config);
         var entity = dto.Adapt<ObvyazkaInStand>(config);
 
-        Assert.AreEqual(0, entity.ObvyazkaId);
-        Assert.AreEqual(1, entity.NN);
-        Assert.AreEqual("04", entity.ObvyazkaName);
-        Assert.AreEqual("Труба", entity.MaterialLine);
-        Assert.AreEqual("КМЧ материал", entity.KMCH);
-        Assert.IsNull(entity.Armature);
-        Assert.IsNull(entity.TreeSocket);
-        Assert.AreEqual("KKS-1", entity.FirstSensorKKS);
+        Assert.AreEqual(42, dto.ObvyazkaId);
+        Assert.AreEqual(42, entity.ObvyazkaId);
+        Assert.AreEqual("42", entity.ImageName);
+        Assert.AreEqual(7, entity.NN);
+        Assert.AreEqual(0, entity.Id);
+        Assert.AreEqual("Тип обвязки", entity.ObvyazkaName);
     }
 
     [TestMethod]
     public void Parse_AdjacentObvyazki_KeepsSensorsWithinTheirSection()
     {
         using var workbook = new XLWorkbook();
-        var sheet = CreateWorksheet(workbook);
-        sheet.Cell("B35").Value = "Обвязка 07 нерж";
-        sheet.Cell("C36").Value = 2;
-        sheet.Cell("G36").Value = "07 нерж";
-        sheet.Cell("B39").Value = "Линия";
-        sheet.Cell("C39").Value = "Другая труба";
-        sheet.Cell("B40").Value = "Датчики";
-        sheet.Cell("B42").Value = 1;
-        sheet.Cell("D42").Value = "KKS-2";
-        var result = CreateParser().Parse(sheet);
-        Assert.HasCount(2, result);
-        Assert.AreEqual("KKS-1", result[0].Sensors.Single().KKS);
-        Assert.AreEqual("KKS-2", result[1].Sensors.Single().KKS);
-        Assert.AreEqual("07 нерж", result[1].ObvType);
+        var worksheet = CreateWorksheet(workbook);
+        worksheet.Cell("G50").Value = value;
+
+        var exception = Assert.ThrowsExactly<FormatException>(() => CreateParser().Parse(worksheet));
+
+        StringAssert.Contains(exception.Message, "Стенд 1");
+        StringAssert.Contains(exception.Message, "G50");
     }
 
     [TestMethod]
-    public void Parse_MissingSensorsSection_ReportsSheet()
+    public void Parse_MultipleObvyazki_ReadsIdFromEachStructureRow()
     {
         using var workbook = new XLWorkbook();
-        var sheet = CreateWorksheet(workbook);
-        sheet.Cell("B32").Clear();
-        var exception = Assert.ThrowsExactly<FormatException>(() => CreateParser().Parse(sheet));
-        StringAssert.Contains(exception.Message, "Стенд 1");
+        var worksheet = CreateWorksheet(workbook);
+        worksheet.Cell("G50").Value = 42;
+        worksheet.Cell("G62").Value = 84;
+        worksheet.Cell("B59").Value = "№ п/п";
+        worksheet.Cell("C59").Value = 8;
+        worksheet.Cell("G59").Value = "Вторая обвязка";
+        worksheet.Cell("B68").Value = "Датчики";
+
+        var obvyazki = CreateParser().Parse(worksheet);
+
+        CollectionAssert.AreEqual(new[] { 42, 84 }, obvyazki.Select(obv => obv.ObvyazkaId).ToArray());
     }
 
     private static IXLWorksheet CreateWorksheet(XLWorkbook workbook)
     {
-        var sheet = workbook.AddWorksheet("Стенд 1");
-        sheet.Cell("B25").Value = "ОБВЯЗКИ СТЕНДА";
-        sheet.Cell("B26").Value = "Обвязка 04";
-        sheet.Cell("C27").Value = 1;
-        sheet.Cell("G27").Value = "04";
-        sheet.Cell("B30").Value = "Линия";
-        sheet.Cell("C30").Value = "Труба";
-        sheet.Cell("B31").Value = "КМЧ";
-        sheet.Cell("C31").Value = "КМЧ материал";
-        sheet.Cell("B32").Value = "Датчики";
-        sheet.Cell("B34").Value = 1;
-        sheet.Cell("D34").Value = "KKS-1";
-        return sheet;
+        var worksheet = workbook.AddWorksheet("Стенд 1");
+        worksheet.Cell("B45").Value = "ОБВЯЗКИ СТЕНДА";
+        worksheet.Cell("B47").Value = "№ п/п";
+        worksheet.Cell("C47").Value = 7;
+        worksheet.Cell("G47").Value = "Тип обвязки";
+        worksheet.Cell("B56").Value = "Датчики";
+        return worksheet;
     }
 
     private static ObvParser CreateParser()

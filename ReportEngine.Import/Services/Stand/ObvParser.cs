@@ -27,35 +27,77 @@ public class ObvParser
 
         var allObvTitleRow = _excelAddressingService.FindSectionStartRow(worksheet, _categoryName);
 
-        var lastRow = worksheet.LastRowUsed()?.RowNumber() ?? allObvTitleRow;
-        var headers = Enumerable.Range(allObvTitleRow + 1, lastRow - allObvTitleRow)
-            .Where(row => worksheet.Cell(row, "B").GetString().Trim()
-                .StartsWith("Обвязка ", StringComparison.OrdinalIgnoreCase)).ToList();
-        for (var i = 0; i < headers.Count; i++)
+        var starts = worksheet.RowsUsed()
+            .Where(row => row.RowNumber() > allObvTitleRow &&
+                          row.Cell("B").GetString().Trim().StartsWith("№ п/п", StringComparison.OrdinalIgnoreCase))
+            .Select(row => row.RowNumber() - 1)
+            .ToList();
+
+        for (var i = 0; i < starts.Count; i++)
         {
-            var endRow = i + 1 < headers.Count ? headers[i + 1] - 1 : lastRow;
-            var obv = ParseObv(worksheet, headers[i], endRow);
-            if (!obv.IsEmpty()) results.Add(obv);
+            var endRow = i + 1 < starts.Count
+                ? starts[i + 1] - 1
+                : worksheet.LastRowUsed()!.RowNumber();
+            var (obv, _) = ParseObv(worksheet, starts[i], endRow);
+            if (!obv.IsEmpty())
+                results.Add(obv);
         }
 
         return results;
     }
 
-    private ObvyazkaDto ParseObv(IXLWorksheet worksheet, int obvStartRow, int endRow)
+    private (ObvyazkaDto obv, int lastObvRow) ParseObv(IXLWorksheet worksheet, int obvStartRow, int endRow)
     {
-        var result = new ObvyazkaDto
-        {
-            Number = worksheet.Cell(obvStartRow + 1, _obvCellConfig.ObvNumberColumn).GetString(),
-            ObvType = worksheet.Cell(obvStartRow + 1, _obvCellConfig.ObvTypeColumn).GetString()
-        };
-        var sensorsRow = Enumerable.Range(obvStartRow + 2, Math.Max(0, endRow - obvStartRow - 1))
-            .FirstOrDefault(row => worksheet.Cell(row, "B").GetString().Trim()
-                .Equals("Датчики", StringComparison.OrdinalIgnoreCase));
-        if (sensorsRow == 0)
-            throw new FormatException($"На листе '{worksheet.Name}' у обвязки в строке {obvStartRow} не найден раздел датчиков.");
+        var result = new ObvyazkaDto();
 
-        // Отсутствующие позиции не занимают строк: состав читается по назначению.
-        for (var row = obvStartRow + 4; row < sensorsRow; row++)
+        //вытаскиваем номер и тип обвязки
+        var commonObvInfoRow = obvStartRow + 1;
+
+        result.Number = worksheet.Cell(commonObvInfoRow, _obvCellConfig.ObvNumberColumn).Value.ToString();
+        result.ObvType = worksheet.Cell(commonObvInfoRow, _obvCellConfig.ObvTypeColumn).Value.ToString();
+
+        // Номер базовой обвязки находится в столбце G строки «Линия».
+        var idCell = worksheet.Cell(obvStartRow + 4, _obvCellConfig.ObvyazkaIdColumn);
+        if (!int.TryParse(idCell.GetString().Trim(), NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out var obvyazkaId) || obvyazkaId <= 0)
+        {
+            throw new FormatException(
+                $"На листе '{worksheet.Name}' в ячейке {idCell.Address} " +
+                $"указан некорректный ID обвязки: '{idCell.GetString()}'. " +
+                "Ожидается положительное целое число из справочника обвязок.");
+        }
+
+        result.ObvyazkaId = obvyazkaId;
+
+        var sensorsStartRow = _excelAddressingService.FindSectionStartRowInRange(
+            worksheet, "Датчики", obvStartRow, endRow);
+        var sensorsEndRow = endRow;
+
+        for (var row = obvStartRow + 4; row < sensorsStartRow; row++)
+        {
+            var component = _componentParser.ParseComponent(worksheet, row);
+            switch (component.Purpose?.Trim())
+            {
+                case "Линия": result.Line = component; break;
+                case "Арматура": result.Armature = component; break;
+                case "Тройник": result.TreeSocket = component; break;
+                case "КМЧ": result.KMCH = component; break;
+                case "Дополнительные комплектующие":
+                    ParseAdditionalComponents(worksheet, result, row + 2, sensorsStartRow - 1);
+                    row = sensorsStartRow;
+                    break;
+            }
+        }
+
+        ParseSensors(worksheet, result, sensorsStartRow + 2, sensorsEndRow);
+
+        return (result, sensorsEndRow);
+    }
+
+
+    private void ParseAdditionalComponents(IXLWorksheet worksheet, ObvyazkaDto target, int dataStartRow, int dataEndRow)
+    {
+        for (var row = dataStartRow; row <= dataEndRow; row++)
         {
             var component = _componentParser.ParseComponent(worksheet, row);
             switch (component.Purpose?.Trim().ToUpperInvariant())

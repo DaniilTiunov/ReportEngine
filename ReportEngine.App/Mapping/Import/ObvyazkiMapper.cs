@@ -117,6 +117,8 @@ public class ObvyazkiMapper : IRegister
             CultureInfo.InvariantCulture);
     }
 
-    private static int? ParseInt(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : ImportNumber.Int(value);
+    private static int? ParseInt(string? value)
+    {
+        return ImportNumber.ParseInteger(value);
+    }
 }

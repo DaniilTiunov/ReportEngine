@@ -4,7 +4,7 @@ public class ObvCellConfig
 {
     public string ObvNumberColumn = "C";
     public string ObvTypeColumn = "G";
-    public string ObvyazkaIdColumn = "K";
+    public string ObvyazkaIdColumn = "G";
     public string SensorDescriptionColumn = "G";
     public string SensorKKSColumn = "D";
     public string SensorMarkMinusColumn = "F";

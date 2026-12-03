@@ -35,6 +35,8 @@ public class SaveImportService
             await SaveProjectInfoAsync(projectModel);
             await SaveStandsAsync(projectModel);
         });
+        
+        _notificationService.ShowInfo("Проект успешно импортирован!");
     }
 
     private async Task ValidateObvyazkiAsync(ProjectModel projectModel)
@@ -52,20 +54,10 @@ public class SaveImportService
             .GroupBy(obv => obv.ObvyazkaName)
             .ToDictionary(group => group.Key!, group => group.DistinctBy(obv => obv.ObvyazkaId).ToList());
 
-        // Сначала проверяем все имена, до создания проекта и записи стендов.
-        foreach (var obv in importedObvyazki)
-        {
-            if (string.IsNullOrWhiteSpace(obv.ObvyazkaName) ||
-                !matches.TryGetValue(obv.ObvyazkaName, out var candidates) || candidates.Count != 1)
-                throw new InvalidOperationException(
-                    $"Не удалось однозначно определить обвязку '{obv.ObvyazkaName}' по ObvyazkaName в существующих стендах.");
-        }
-        foreach (var obv in importedObvyazki)
-        {
-            var source = matches[obv.ObvyazkaName!][0];
-            obv.ObvyazkaId = source.ObvyazkaId;
-            obv.ImageName = source.Obvyazka.ImageName;
-        }
+        if (missingIds.Count > 0)
+            throw new InvalidOperationException(
+                $"В справочнике не найдены обвязки с ID: {string.Join(", ", missingIds)}. " +
+                "Проверьте столбец G в строке «Линия» импортируемого документа.");
     }
 
     private async Task SaveProjectInfoAsync(ProjectModel projectModel)
@@ -81,8 +73,6 @@ public class SaveImportService
             await SaveStandEquips(stand);
             await SaveFramesAsync(stand);
         }
-        
-        _notificationService.ShowInfo("Стенды успешно импортированы!");
     }
 
     private async Task SaveStandEquips(StandModel standModel)
@@ -93,8 +83,6 @@ public class SaveImportService
             standModel.Id, standModel.AllElectricalPurposesInStand);
         await _standService.AddCustomDrainageAsync(
             standModel.Id, standModel.AllDrainagePurposesInStand);
-        
-        _notificationService.ShowInfo("Комплектующие стенда успешно импортированы!");
     }
 
     private async Task SaveFramesAsync(StandModel standModel)
@@ -103,7 +91,5 @@ public class SaveImportService
         {
             await _standService.AddFrameToStandByNameAsync(standModel.Id, frame.Name);
         }
-        
-        _notificationService.ShowInfo("Рамы успешно импортированы");
     }
 }
