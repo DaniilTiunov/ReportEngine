@@ -31,6 +31,10 @@ public class ComponentParser
     {
         var components = new List<ComponentDto>();
 
+        // В отчёте отсутствуют разделы, в которых нет комплектующих.
+        if (!worksheet.CellsUsed().Any(c => string.Equals(c.GetString().Trim(), categoryName, StringComparison.OrdinalIgnoreCase)))
+            return components;
+
         var startRow = _excelAddressingService.FindSectionStartRow(
             worksheet, categoryName) + 2;
 

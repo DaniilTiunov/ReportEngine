@@ -21,13 +21,13 @@ public class ReportParser : IReportParser
 
     public async Task<ReportDto> Parse(string fileName)
     {
-        var workbook = await _fileService.OpenFileAsXlwAsync(fileName);
+        using var workbook = await _fileService.OpenFileAsXlwAsync(fileName);
 
         var worksheets = workbook.Worksheets;
 
         return new ReportDto
         {
-            ProjectInfo = _projectInfoParser.Parse(worksheets.First()),
+            ProjectInfo = _projectInfoParser.Parse(worksheets.Last()),
             Stands = _standParser.Parse(worksheets)
         };
     }

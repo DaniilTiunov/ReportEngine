@@ -1,7 +1,7 @@
 using ReportEngine.App.Model;
 using ReportEngine.App.Model.StandsModel;
 using ReportEngine.App.Services.Interfaces;
-using ReportEngine.Domain.Repositories.Interfaces;
+using ReportEngine.Domain.Repositories;
 
 namespace ReportEngine.App.Services.Import;
 
@@ -11,14 +11,14 @@ public class SaveImportService
     private readonly IDialogService _dialogService;
     private readonly IStandService _standService;
     private readonly INotificationService _notificationService;
-    private readonly IObvyazkaRepository _obvyazkaRepository;
+    private readonly ObvyazkaInStandRepository _obvyazkaRepository;
 
     public SaveImportService(
         IProjectService projectService,
         IDialogService dialogService,
         IStandService standService,
         INotificationService notificationService,
-        IObvyazkaRepository obvyazkaRepository)
+        ObvyazkaInStandRepository obvyazkaRepository)
     {
         _projectService = projectService;
         _dialogService = dialogService;
@@ -46,20 +46,26 @@ public class SaveImportService
         if (importedObvyazki.Count == 0)
             return;
 
-        var existingIds = (await _obvyazkaRepository.GetAllAsync())
-            .Select(obvyazka => obvyazka.Id)
-            .ToHashSet();
-        var missingIds = importedObvyazki
-            .Select(obvyazka => obvyazka.ObvyazkaId)
-            .Where(id => id <= 0 || !existingIds.Contains(id))
-            .Distinct()
-            .OrderBy(id => id)
-            .ToList();
+        var existing = await _obvyazkaRepository.GetByNamesAsync(
+            importedObvyazki.Select(obv => obv.ObvyazkaName ?? ""));
+        var matches = existing.Where(obv => obv.Obvyazka != null)
+            .GroupBy(obv => obv.ObvyazkaName)
+            .ToDictionary(group => group.Key!, group => group.DistinctBy(obv => obv.ObvyazkaId).ToList());
 
-        if (missingIds.Count > 0)
-            throw new InvalidOperationException(
-                $"В справочнике не найдены обвязки с ID: {string.Join(", ", missingIds)}. " +
-                "Проверьте столбец K в импортируемом документе.");
+        // Сначала проверяем все имена, до создания проекта и записи стендов.
+        foreach (var obv in importedObvyazki)
+        {
+            if (string.IsNullOrWhiteSpace(obv.ObvyazkaName) ||
+                !matches.TryGetValue(obv.ObvyazkaName, out var candidates) || candidates.Count != 1)
+                throw new InvalidOperationException(
+                    $"Не удалось однозначно определить обвязку '{obv.ObvyazkaName}' по ObvyazkaName в существующих стендах.");
+        }
+        foreach (var obv in importedObvyazki)
+        {
+            var source = matches[obv.ObvyazkaName!][0];
+            obv.ObvyazkaId = source.ObvyazkaId;
+            obv.ImageName = source.Obvyazka.ImageName;
+        }
     }
 
     private async Task SaveProjectInfoAsync(ProjectModel projectModel)

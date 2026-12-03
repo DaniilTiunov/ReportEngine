@@ -11,68 +11,70 @@ namespace ReportEngine.Tests.Services;
 public class ObvyazkaImportTests
 {
     [TestMethod]
-    public void ParseAndMap_PreservesCatalogIdSeparatelyFromNumberAndInstanceId()
+    public void ParseAndMap_UsesNameAndVariableStructureWithoutCatalogId()
     {
         using var workbook = new XLWorkbook();
         var worksheet = CreateWorksheet(workbook);
-        worksheet.Cell("K46").Value = 42;
-        worksheet.Cell("K47").Value = "Не ID";
-
         var dto = CreateParser().Parse(worksheet).Single();
         var config = new TypeAdapterConfig();
         new ObvyazkiMapper().Register(config);
         var entity = dto.Adapt<ObvyazkaInStand>(config);
 
-        Assert.AreEqual(42, dto.ObvyazkaId);
-        Assert.AreEqual(42, entity.ObvyazkaId);
-        Assert.AreEqual(7, entity.NN);
-        Assert.AreEqual(0, entity.Id);
-        Assert.AreEqual("Тип обвязки", entity.ObvyazkaName);
+        Assert.AreEqual(0, entity.ObvyazkaId);
+        Assert.AreEqual(1, entity.NN);
+        Assert.AreEqual("04", entity.ObvyazkaName);
+        Assert.AreEqual("Труба", entity.MaterialLine);
+        Assert.AreEqual("КМЧ материал", entity.KMCH);
+        Assert.IsNull(entity.Armature);
+        Assert.IsNull(entity.TreeSocket);
+        Assert.AreEqual("KKS-1", entity.FirstSensorKKS);
     }
 
     [TestMethod]
-    [DataRow("")]
-    [DataRow("0")]
-    [DataRow("-1")]
-    [DataRow("abc")]
-    [DataRow("1.5")]
-    [DataRow("2147483648")]
-    public void Parse_InvalidCatalogId_ReportsWorksheetAndCell(string value)
+    public void Parse_AdjacentObvyazki_KeepsSensorsWithinTheirSection()
     {
         using var workbook = new XLWorkbook();
-        var worksheet = CreateWorksheet(workbook);
-        worksheet.Cell("K46").Value = value;
+        var sheet = CreateWorksheet(workbook);
+        sheet.Cell("B35").Value = "Обвязка 07 нерж";
+        sheet.Cell("C36").Value = 2;
+        sheet.Cell("G36").Value = "07 нерж";
+        sheet.Cell("B39").Value = "Линия";
+        sheet.Cell("C39").Value = "Другая труба";
+        sheet.Cell("B40").Value = "Датчики";
+        sheet.Cell("B42").Value = 1;
+        sheet.Cell("D42").Value = "KKS-2";
+        var result = CreateParser().Parse(sheet);
+        Assert.HasCount(2, result);
+        Assert.AreEqual("KKS-1", result[0].Sensors.Single().KKS);
+        Assert.AreEqual("KKS-2", result[1].Sensors.Single().KKS);
+        Assert.AreEqual("07 нерж", result[1].ObvType);
+    }
 
-        var exception = Assert.ThrowsExactly<FormatException>(() => CreateParser().Parse(worksheet));
-
+    [TestMethod]
+    public void Parse_MissingSensorsSection_ReportsSheet()
+    {
+        using var workbook = new XLWorkbook();
+        var sheet = CreateWorksheet(workbook);
+        sheet.Cell("B32").Clear();
+        var exception = Assert.ThrowsExactly<FormatException>(() => CreateParser().Parse(sheet));
         StringAssert.Contains(exception.Message, "Стенд 1");
-        StringAssert.Contains(exception.Message, "K46");
-    }
-
-    [TestMethod]
-    public void Parse_MultipleObvyazki_ReadsIdFromEachHeaderRow()
-    {
-        using var workbook = new XLWorkbook();
-        var worksheet = CreateWorksheet(workbook);
-        worksheet.Cell("K46").Value = 42;
-        worksheet.Cell("K58").Value = 84;
-        worksheet.Cell("C59").Value = 8;
-        worksheet.Cell("G59").Value = "Вторая обвязка";
-        worksheet.Cell("B68").Value = "Датчики";
-
-        var obvyazki = CreateParser().Parse(worksheet);
-
-        CollectionAssert.AreEqual(new[] { 42, 84 }, obvyazki.Select(obv => obv.ObvyazkaId).ToArray());
     }
 
     private static IXLWorksheet CreateWorksheet(XLWorkbook workbook)
     {
-        var worksheet = workbook.AddWorksheet("Стенд 1");
-        worksheet.Cell("B45").Value = "ОБВЯЗКИ СТЕНДА";
-        worksheet.Cell("C47").Value = 7;
-        worksheet.Cell("G47").Value = "Тип обвязки";
-        worksheet.Cell("B56").Value = "Датчики";
-        return worksheet;
+        var sheet = workbook.AddWorksheet("Стенд 1");
+        sheet.Cell("B25").Value = "ОБВЯЗКИ СТЕНДА";
+        sheet.Cell("B26").Value = "Обвязка 04";
+        sheet.Cell("C27").Value = 1;
+        sheet.Cell("G27").Value = "04";
+        sheet.Cell("B30").Value = "Линия";
+        sheet.Cell("C30").Value = "Труба";
+        sheet.Cell("B31").Value = "КМЧ";
+        sheet.Cell("C31").Value = "КМЧ материал";
+        sheet.Cell("B32").Value = "Датчики";
+        sheet.Cell("B34").Value = 1;
+        sheet.Cell("D34").Value = "KKS-1";
+        return sheet;
     }
 
     private static ObvParser CreateParser()

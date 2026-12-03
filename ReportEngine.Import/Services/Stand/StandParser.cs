@@ -24,7 +24,7 @@ public class StandParser : IStandParser
         CellSerialNumber = "E2",
         CellWeight = "G4",
         CellStandSummCost = "G3",
-        CellDesigneStand = "G5",
+        CellDesigneStand = null,
         CellComments = "G5"
     };
 
@@ -39,7 +39,7 @@ public class StandParser : IStandParser
     {
         var stands = new List<StandDto>();
 
-        foreach (var worksheet in worksheets.Skip(1))
+        foreach (var worksheet in worksheets.Take(worksheets.Count - 1))
         {
             var stand = ParseStand(worksheet);
             stands.Add(stand);
@@ -63,9 +63,9 @@ public class StandParser : IStandParser
             StandSummCost = worksheet.GetCellValue(_standCellConfig.CellStandSummCost),
             DesigneStand = worksheet.GetCellValue(_standCellConfig.CellDesigneStand),
             Comments = worksheet.GetCellValue(_standCellConfig.CellComments),
-            AdditionalPurposes = _componentParser.Parse(worksheet, "ДОПОЛНИТЕЛЬНЫЕ КОМПОНЕНТЫ"),
-            DrainagePurposes = _componentParser.Parse(worksheet, "ДРЕНАЖ"),
-            ElectricalPurposes = _componentParser.Parse(worksheet, "ЭЛЕКТРИКА"),
+            AdditionalPurposes = _componentParser.Parse(worksheet, "ДОПОЛНИТЕЛЬНЫЕ КОМПЛЕКТУЮЩИЕ И МЕТИЗЫ"),
+            DrainagePurposes = _componentParser.Parse(worksheet, "ДРЕНАЖ И КРЕПЛЕНИЕ ПО СТЕНДУ"),
+            ElectricalPurposes = _componentParser.Parse(worksheet, "ЭЛЕКТРИЧЕСКИЕ КОМПОНЕНТЫ"),
             Frames = _frameParser.Parse(worksheet),
             StandObvs = _obvParser.Parse(worksheet)
         };

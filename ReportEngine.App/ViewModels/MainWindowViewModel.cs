@@ -449,8 +449,8 @@ public class MainWindowViewModel : BaseViewModel
     {
         using var dialog = new OpenFileDialog();
         dialog.Title = "Импорт отчёта";
-        dialog.Filter = "Excel файлы (*.xlsx)|*.xlsx";
-        dialog.DefaultExt = ".xlsx";
+        dialog.Filter = "Отчёт проекта (*.ods)|*.ods";
+        dialog.DefaultExt = ".ods";
         dialog.CheckFileExists = true;
         dialog.Multiselect = false;
 

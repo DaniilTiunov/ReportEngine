@@ -45,7 +45,6 @@ public class ObvyazkiMapper : IRegister
             KMCHCostPerUnit = src.KMCH.CostPerUnit,
             KMCHExportDays = ParseInt(src.KMCH.ExportDays),
             
-            ImageName = $"{src.ObvyazkaId}",
 
             AdditionalComponents = src.ObvAdditionalComponents
                 .Select(c => new ObvyazkaAdditionalEquipPurpose
@@ -118,13 +117,6 @@ public class ObvyazkiMapper : IRegister
             CultureInfo.InvariantCulture);
     }
 
-    private static int? ParseInt(string? value)
-    {
-        return string.IsNullOrWhiteSpace(value)
-            ? null
-            : int.Parse(
-                value.Trim(),
-                NumberStyles.Integer,
-                CultureInfo.InvariantCulture);
-    }
+    private static int? ParseInt(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : ImportNumber.Int(value);
 }
