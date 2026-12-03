@@ -1,7 +1,7 @@
 using ReportEngine.App.Model;
 using ReportEngine.App.Model.StandsModel;
 using ReportEngine.App.Services.Interfaces;
-using ReportEngine.Domain.Repositories;
+using ReportEngine.Domain.Repositories.Interfaces;
 
 namespace ReportEngine.App.Services.Import;
 
@@ -11,14 +11,14 @@ public class SaveImportService
     private readonly IDialogService _dialogService;
     private readonly IStandService _standService;
     private readonly INotificationService _notificationService;
-    private readonly ObvyazkaInStandRepository _obvyazkaRepository;
+    private readonly IObvyazkaRepository _obvyazkaRepository;
 
     public SaveImportService(
         IProjectService projectService,
         IDialogService dialogService,
         IStandService standService,
         INotificationService notificationService,
-        ObvyazkaInStandRepository obvyazkaRepository)
+        IObvyazkaRepository obvyazkaRepository)
     {
         _projectService = projectService;
         _dialogService = dialogService;
@@ -48,11 +48,15 @@ public class SaveImportService
         if (importedObvyazki.Count == 0)
             return;
 
-        var existing = await _obvyazkaRepository.GetByNamesAsync(
-            importedObvyazki.Select(obv => obv.ObvyazkaName ?? ""));
-        var matches = existing.Where(obv => obv.Obvyazka != null)
-            .GroupBy(obv => obv.ObvyazkaName)
-            .ToDictionary(group => group.Key!, group => group.DistinctBy(obv => obv.ObvyazkaId).ToList());
+        var existingIds = (await _obvyazkaRepository.GetAllAsync())
+            .Select(obvyazka => obvyazka.Id)
+            .ToHashSet();
+        var missingIds = importedObvyazki
+            .Select(obvyazka => obvyazka.ObvyazkaId)
+            .Where(id => id <= 0 || !existingIds.Contains(id))
+            .Distinct()
+            .OrderBy(id => id)
+            .ToList();
 
         if (missingIds.Count > 0)
             throw new InvalidOperationException(

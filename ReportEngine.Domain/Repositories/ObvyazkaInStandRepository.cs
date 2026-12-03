@@ -13,16 +13,6 @@ public class ObvyazkaInStandRepository
         _context = context;
     }
 
-    public async Task<List<ObvyazkaInStand>> GetByNamesAsync(IEnumerable<string> names)
-    {
-        var requestedNames = names.Distinct().ToArray();
-        return await _context.Set<ObvyazkaInStand>()
-            .AsNoTracking()
-            .Include(obv => obv.Obvyazka)
-            .Where(obv => requestedNames.Contains(obv.ObvyazkaName))
-            .ToListAsync();
-    }
-
     public async Task<IEnumerable<ObvyazkaInStand>> GetObvyazkiFromStandAsync(int standId)
     {
         return await _context.Set<ObvyazkaInStand>()
