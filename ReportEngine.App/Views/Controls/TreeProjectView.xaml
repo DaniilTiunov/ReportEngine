@@ -374,6 +374,23 @@
                         </TreeViewItem>
                     </TreeViewItem>
 
+                    <TreeViewItem Tag="AllReports">
+                        <TreeViewItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon
+                                    Width="16"
+                                    Height="16"
+                                    Margin="0,0,8,0"
+                                    Foreground="{DynamicResource PrimaryForeground}"
+                                    Symbol="DocumentTable24" />
+                                <TextBlock VerticalAlignment="Center" Text="Все отчёты" />
+                            </StackPanel>
+                        </TreeViewItem.Header>
+                        <TreeViewItem.InputBindings>
+                            <MouseBinding Command="{Binding CreateAllReportsCommand}" Gesture="LeftDoubleClick" />
+                        </TreeViewItem.InputBindings>
+                    </TreeViewItem>
+
                     <!--  1C  -->
                     <TreeViewItem IsExpanded="True">
                         <TreeViewItem.Header>

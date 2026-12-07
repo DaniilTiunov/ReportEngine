@@ -54,4 +54,11 @@
       <Folder Include="PythonModule\dist\" />
     </ItemGroup>
 
+    <ItemGroup>
+      <None Remove="PythonModule\MainLauncher.exe" />
+      <Content Include="PythonModule\MainLauncher.exe">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      </Content>
+    </ItemGroup>
+
 </Project>

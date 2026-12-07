@@ -58,7 +58,7 @@ public class TechnologicalCardsGenerator : IReportGenerator
         var exeFilePath = DirectoryHelper.GetPythonExePath();
 
         var savePath = _configService.GetSaveReportDirectory();
-        var fileName = ExcelReportHelper.CreateReportName("Технологические карты", "pdf");
+        var fileName = ExcelReportHelper.CreateReportName($"{project.Object}_Технологические карты", "pdf");
         var fullSavePath = Path.Combine(savePath, fileName);
 
         var startInfo = new ProcessStartInfo

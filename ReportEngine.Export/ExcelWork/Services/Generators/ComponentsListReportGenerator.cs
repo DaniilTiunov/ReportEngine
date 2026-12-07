@@ -11,7 +11,7 @@ using System.Diagnostics;
 
 namespace ReportEngine.Export.ExcelWork.Services.Generators;
 
-public class ComponentListReportGenerator : IReportGenerator
+public class ComponentListReportGenerator : ReportFileSaver, IReportGenerator
 {
     private readonly ReportEngineConfigService _configService;
     private readonly ProjectInfoRepository _projectInfoRepository;
@@ -20,7 +20,7 @@ public class ComponentListReportGenerator : IReportGenerator
     public ComponentListReportGenerator(
         ProjectInfoRepository projectInfoRepository,
         ReportEngineConfigService configService,
-        ParametersStore parametersStore)
+        ParametersStore parametersStore) : base(configService)
     {
         _projectInfoRepository = projectInfoRepository;
         _configService = configService;
@@ -29,6 +29,8 @@ public class ComponentListReportGenerator : IReportGenerator
 
     public ReportType Type => ReportType.ComponentsListReport;
 
+    protected override string ReportName => "Ведомость комплектующих";
+    
     public async Task GenerateAsync(int projectId)
     {
         var project = await _projectInfoRepository.GetFullProjectbyIdAsync(projectId);
@@ -62,13 +64,8 @@ public class ComponentListReportGenerator : IReportGenerator
                 ws.Columns().AdjustToContents();
                 ws.Rows().AdjustToContents();
             }
-
-            var savePath = _configService.GetSaveReportDirectory();
-            var fileName = ExcelReportHelper.CreateReportName("Ведомость комплектующих", "xlsx");
-            var fullSavePath = Path.Combine(savePath, fileName);
-
-            Debug.WriteLine("Отчёт сохранён: " + fullSavePath);
-            wb.SaveAs(fullSavePath);
+            
+            SaveFile(project, wb);
         }
     }
 

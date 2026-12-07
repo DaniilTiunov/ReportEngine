@@ -13,7 +13,7 @@ using ReportEngine.Shared.Services.Options;
 
 namespace ReportEngine.Export.ExcelWork.Services.Generators;
 
-public class FinPlanReportGenerator : IReportGenerator
+public class FinPlanReportGenerator : ReportFileSaver, IReportGenerator
 {
     private readonly ReportEngineConfigService _configService;
     private readonly IContainerRepository _containerRepository;
@@ -26,7 +26,7 @@ public class FinPlanReportGenerator : IReportGenerator
         IContainerRepository containerRepository,
         ParametersStore parametersStore,
         IServiceProvider serviceProvider,
-        ReportEngineConfigService configService)
+        ReportEngineConfigService configService) : base(configService)
     {
         _projectInfoRepository = projectInfoRepository;
         _containerRepository = containerRepository;
@@ -36,6 +36,8 @@ public class FinPlanReportGenerator : IReportGenerator
     }
 
     public ReportType Type => ReportType.FinPlanReport;
+
+    protected override string ReportName => "Финплан";
 
     public async Task GenerateAsync(int projectId)
     {
@@ -91,12 +93,7 @@ public class FinPlanReportGenerator : IReportGenerator
                 ws.Columns().AdjustToContents();
             }
 
-            var savePath = _configService.GetSaveReportDirectory();
-
-            var fileName = ExcelReportHelper.CreateReportName("Финплан", "xlsx");
-            var fullSavePath = Path.Combine(savePath, fileName);
-
-            wb.SaveAs(fullSavePath);
+            SaveFile(project, wb);
         }
     }
 

@@ -9,7 +9,7 @@ using System.Diagnostics;
 
 namespace ReportEngine.Export.ExcelWork.Services.Generators;
 
-public class NameplatesReportGenerator : IReportGenerator
+public class NameplatesReportGenerator : ReportFileSaver, IReportGenerator
 {
     private readonly ReportEngineConfigService _configService;
     private readonly ProjectInfoRepository _projectInfoRepository;
@@ -18,7 +18,7 @@ public class NameplatesReportGenerator : IReportGenerator
     public NameplatesReportGenerator(
         ProjectInfoRepository projectInfoRepository,
         ReportEngineConfigService configService,
-        ParametersStore parametersStore)
+        ParametersStore parametersStore) : base(configService)
     {
         _projectInfoRepository = projectInfoRepository;
         _configService = configService;
@@ -26,6 +26,8 @@ public class NameplatesReportGenerator : IReportGenerator
     }
 
     public ReportType Type => ReportType.NameplatesReport;
+
+    protected override string ReportName => "Ведомость шильдиков и табличек";
 
     public async Task GenerateAsync(int projectId)
     {
@@ -46,13 +48,7 @@ public class NameplatesReportGenerator : IReportGenerator
             ws.Columns().AdjustToContents();
             ws.Cells().Style.Alignment.WrapText = true;
 
-            var savePath = _configService.GetSaveReportDirectory();
-            var fileName = ExcelReportHelper.CreateReportName("Ведомость шильдиков и табличек", "xlsx");
-
-            var fullSavePath = Path.Combine(savePath, fileName);
-
-            Debug.WriteLine("Отчёт сохранён: " + fullSavePath);
-            wb.SaveAs(fullSavePath);
+            SaveFile(project, wb);
         }
     }
 

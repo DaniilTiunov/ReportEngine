@@ -10,7 +10,7 @@ using System.Diagnostics;
 
 namespace ReportEngine.Export.ExcelWork.Services.Generators;
 
-public class ContainerReportGenerator : IReportGenerator
+public class ContainerReportGenerator : ReportFileSaver, IReportGenerator
 {
     private readonly ReportEngineConfigService _configService;
     private readonly IContainerRepository _containerRepository;
@@ -21,7 +21,7 @@ public class ContainerReportGenerator : IReportGenerator
         ProjectInfoRepository projectInfoRepository,
         IContainerRepository containerRepository,
         ReportEngineConfigService configService,
-        ParametersStore parametersStore)
+        ParametersStore parametersStore) : base(configService)
     {
         _projectInfoRepository = projectInfoRepository;
         _containerRepository = containerRepository;
@@ -30,6 +30,8 @@ public class ContainerReportGenerator : IReportGenerator
     }
 
     public ReportType Type => ReportType.ContainerReport;
+
+    protected override string ReportName => "Тара";
 
     public async Task GenerateAsync(int projectId)
     {
@@ -48,13 +50,7 @@ public class ContainerReportGenerator : IReportGenerator
             ws.Cells().Style.Alignment.WrapText = true;
             ws.Columns().AdjustToContents();
 
-            var savePath = _configService.GetSaveReportDirectory();
-
-            var fileName = ExcelReportHelper.CreateReportName("Тара", "xlsx");
-            var fullSavePath = Path.Combine(savePath, fileName);
-
-            Debug.WriteLine("Отчёт сохранён: " + fullSavePath);
-            wb.SaveAs(fullSavePath);
+            SaveFile(project, wb);
         }
     }
 

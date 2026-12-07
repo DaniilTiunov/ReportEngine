@@ -38,8 +38,8 @@ public class PassportsGenerator : IReportGenerator
 
         var exeFilePath = DirectoryHelper.GetPythonExePath();
         var savePath = _configService.GetSaveReportDirectory();
-        ;
-        var fileName = ExcelReportHelper.CreateReportName("Паспорт", "pdf");
+        
+        var fileName = ExcelReportHelper.CreateReportName($"{project.Object}_Паспорт", "pdf");
         var fullSavePath = Path.Combine(savePath, fileName);
 
         var dataObject = await JsonCreator.CreateProjectJson(project, _parametersStore);

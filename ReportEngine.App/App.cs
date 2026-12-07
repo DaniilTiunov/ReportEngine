@@ -9,7 +9,9 @@ public class App : Application
 {
     private readonly IServiceProvider _services;
 
-    public App(IServiceProvider services, IThemeService themeService)
+    public App(
+        IServiceProvider services,
+        IThemeService themeService)
     {
         _services = services;
         themeService.ApplyTheme(AppTheme.Light);

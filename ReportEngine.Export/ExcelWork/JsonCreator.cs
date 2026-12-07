@@ -147,13 +147,7 @@ public static class JsonCreator
             .FirstOrDefault(purpose =>
                 !string.IsNullOrEmpty(purpose.Purpose) && purpose.Purpose.StartsWith("Клеммная коробка"))?
             .Material;
-
-        if (boxName == null)
-            throw new InvalidOperationException(
-                $"Не найдена обвязка/датчик для технологической карты. " +
-                $"Стенд: №{stand.Number}, KKS: {stand.KKSCode}");
-
-
+        
         var terminalNumberNeeded = !string.IsNullOrEmpty(record.SensorMarkPlus) ||
                                    !string.IsNullOrEmpty(record.SensorMarkMinus);
 
