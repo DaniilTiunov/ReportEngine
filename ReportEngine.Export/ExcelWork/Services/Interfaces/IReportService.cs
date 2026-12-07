@@ -6,5 +6,8 @@ namespace ReportEngine.Export.ExcelWork.Services.Interfaces;
 public interface IReportService
 {
     Task GenerateReportAsync(ReportType generatorType, int projectId);
-    Task GenerateReportAsync(ReportType generatorType, int projectId, List<Stand>? selectedStands = null);
+    Task GenerateAllReportsAsync(int projectId);
+    Task GenerateReportAsync(ReportType generatorType, 
+        int projectId,
+        List<Stand>? selectedStands = null);
 }

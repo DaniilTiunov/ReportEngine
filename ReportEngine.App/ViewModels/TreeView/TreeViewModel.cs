@@ -61,6 +61,7 @@ public class TreeViewModel
     public IAsyncCommand CreateTechCardsReportAsync { get; private set; }
     public IAsyncCommand CreateFlatSummaryReportCommandAsync { get; private set; }
     public IAsyncCommand CalculateProjectCommandAsync { get; private set; }
+    public IAsyncCommand CreateAllReportsCommand { get; set; }
     public IAsyncCommand RecalculateProjectCommandAsync { get; private set; }
 
 
@@ -76,7 +77,7 @@ public class TreeViewModel
         CreatePassportReportAsync = new AsyncRelayCommand(OnCreatePassportReportAsync);
         CreateTechCardsReportAsync = new AsyncRelayCommand(OnCreateTechCardReportAsync);
         CreateFlatSummaryReportCommandAsync = new AsyncRelayCommand(OnCreateFlatSummaryReportAsync);
-
+        CreateAllReportsCommand = new AsyncRelayCommand(OnCreateAllReportsAsync);
         CalculateProjectCommandAsync = new AsyncRelayCommand(OnCalculateProjectAsync);
         RecalculateProjectCommandAsync = new AsyncRelayCommand(OnRecalculateProjectAsync);
     }
@@ -328,6 +329,18 @@ public class TreeViewModel
                                        Проект обновлён и пересчитан!
                                        Заказ покупателя: {_project.OrderCustomer}
                                        Обозначение КД: {_project.Description}
+                                       """);
+    }
+
+    private async Task OnCreateAllReportsAsync(object obj)
+    {
+        await _dialogService.RunWithProgressDialogAsync(async () =>
+        {
+            await _reportService.GenerateAllReportsAsync(_project.CurrentProjectId);
+        });
+        
+        _notificationService.ShowInfo($"""
+                                       Все отчёты по выбранному проекту сохранены! 
                                        """);
     }
 

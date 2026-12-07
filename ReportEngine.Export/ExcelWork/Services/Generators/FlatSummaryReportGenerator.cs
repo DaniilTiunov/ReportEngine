@@ -13,7 +13,7 @@ using ReportEngine.Shared.Services.Options;
 
 namespace ReportEngine.Export.ExcelWork.Services.Generators;
 
-public class FlatSummaryReportGenerator : IReportGenerator
+public class FlatSummaryReportGenerator : ReportFileSaver, IReportGenerator
 {
     private readonly ReportEngineConfigService _configService;
     private readonly IGenericBaseRepository<StainlessPipe, StainlessPipe> _pipesRepository;
@@ -24,7 +24,7 @@ public class FlatSummaryReportGenerator : IReportGenerator
         ProjectInfoRepository projectInfoRepository,
         IServiceProvider serviceProvider,
         ReportEngineConfigService configService,
-        ParametersStore parametersStore)
+        ParametersStore parametersStore) : base(configService)
     {
         _projectInfoRepository = projectInfoRepository;
         _configService = configService;
@@ -34,7 +34,8 @@ public class FlatSummaryReportGenerator : IReportGenerator
 
     public ReportType Type => ReportType.FlatSummaryReport;
 
-
+    protected override string ReportName => "Сводная ведомость для 1С";
+    
     public async Task GenerateAsync(int projectId)
     {
         var project = await _projectInfoRepository.GetFullProjectbyIdAsync(projectId);
@@ -55,11 +56,7 @@ public class FlatSummaryReportGenerator : IReportGenerator
             // Применяем оформление ко всему документу
             foreach (var ws in wb.Worksheets) ws.Cells().Style.Font.FontName = "Times New Roman";
 
-            var savePath = _configService.GetSaveReportDirectory();
-            var fileName = ExcelReportHelper.CreateReportName("Сводная ведомость для 1С", "xlsx");
-            var fullSavePath = Path.Combine(savePath, fileName);
-
-            wb.SaveAs(fullSavePath);
+            SaveFile(project, wb);
         }
     }
 

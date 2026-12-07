@@ -1,4 +1,5 @@
-﻿using ReportEngine.Domain.Entities;
+﻿using System.Data;
+using ReportEngine.Domain.Entities;
 using ReportEngine.Export.ExcelWork.Enums;
 using ReportEngine.Export.ExcelWork.Services.Interfaces;
 
@@ -13,6 +14,17 @@ public class ReportService : IReportService
         _generators = generators;
     }
 
+    public async Task GenerateAllReportsAsync(int projectId)
+    {
+        if (projectId == 0 || !_generators.Any())
+            throw new InvalidExpressionException($"Неправильный проект, или генератор не зарегестрирован");
+        
+        foreach (var generator in _generators)
+        {
+            await generator.GenerateAsync(projectId);
+        }
+    }
+    
     public async Task GenerateReportAsync(ReportType generatorType, int projectId)
     {
         var generator = _generators.FirstOrDefault(generator => generator.Type == generatorType);

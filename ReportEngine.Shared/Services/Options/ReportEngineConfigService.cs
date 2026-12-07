@@ -41,6 +41,11 @@ public class ReportEngineConfigService
         return _options.Value.PathSettings.SaveReportDirectory;
     }
 
+    public string GetTheme()
+    {
+        return _options.Value.Theme;
+    }
+
     public ReportEngineConfig GetSettings()
     {
         return _options.Value;
@@ -61,14 +66,17 @@ public class ReportEngineConfigService
         UpdateConfig(settings => settings.PathSettings.SaveReportDirectory = newSaveReportDirectory);
     }
 
+    public void SetTheme(string newTheme)
+    {
+        UpdateConfig(settings => settings.Theme = newTheme);
+    }
+
     private void UpdateConfig(Action<ReportEngineConfig> updateAction)
     {
         var json = File.ReadAllText(_configFilePath);
         var settings = JsonSerializer.Deserialize<ReportEngineConfig>(json) ?? new ReportEngineConfig();
-
-        updateAction(settings);
-
         var newJson = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(_configFilePath, newJson);
+        updateAction(_options.Value);
     }
 }

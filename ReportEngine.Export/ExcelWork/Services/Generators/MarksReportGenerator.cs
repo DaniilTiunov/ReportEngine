@@ -9,7 +9,7 @@ using System.Diagnostics;
 
 namespace ReportEngine.Export.ExcelWork.Services.Generators;
 
-public class MarksReportGenerator : IReportGenerator
+public class MarksReportGenerator : ReportFileSaver, IReportGenerator
 {
     private readonly ReportEngineConfigService _configService;
     private readonly ProjectInfoRepository _projectInfoRepository;
@@ -19,7 +19,7 @@ public class MarksReportGenerator : IReportGenerator
     public MarksReportGenerator(
         ProjectInfoRepository projectInfoRepository,
         ReportEngineConfigService configService,
-        ParametersStore parametersStore)
+        ParametersStore parametersStore) : base(configService)
     {
         _projectInfoRepository = projectInfoRepository;
         _configService = configService;
@@ -27,6 +27,8 @@ public class MarksReportGenerator : IReportGenerator
     }
 
     public ReportType Type => ReportType.MarksReport;
+
+    protected override string ReportName => "Маркировка";
 
     public async Task GenerateAsync(int projectId)
     {
@@ -45,13 +47,7 @@ public class MarksReportGenerator : IReportGenerator
             ws.Cells().Style.Alignment.WrapText = true;
             ws.Columns().AdjustToContents();
 
-            var savePath = _configService.GetSaveReportDirectory();
-
-            var fileName = ExcelReportHelper.CreateReportName("Маркировка", "xlsx");
-            var fullSavePath = Path.Combine(savePath, fileName);
-
-            Debug.WriteLine("Отчёт сохранён: " + fullSavePath);
-            wb.SaveAs(fullSavePath);
+            SaveFile(project, wb);
         }
     }
 

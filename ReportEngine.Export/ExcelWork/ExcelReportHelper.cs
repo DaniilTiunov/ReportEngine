@@ -13,7 +13,7 @@ public static class ExcelReportHelper
 
     public static string CreateReportName(string prefix, string fileExtension)
     {
-        return prefix + " " + DateTime.Now.ToString("dd-MM-yy___HH-mm-ss") + "." + fileExtension;
+        return (prefix + " " + DateTime.Now.ToString("dd-MM-yy") + "." + fileExtension).Replace("\"", "_");
     }
 
     private static float? TryToParseFloat(string? str)
