@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
-using System.Windows;
+using ReportEngine.App.Services.Interfaces;
+using ReportEngine.Domain.Enums;
 using System.Windows.Input;
 using ReportEngine.App.Commands;
 using ReportEngine.App.Model.Contacts;
@@ -13,15 +14,21 @@ public class UsersViewModel : BaseViewModel
 {
     private readonly ExceptionService _exceptionService;
     private readonly IUserRepository _userRepository;
+    private readonly INotificationService _notificationService;
+
+    public SystemRole[] Roles { get; } = Enum.GetValues<SystemRole>();
+    public ICommand NewUserCommand { get; private set; }
 
     public UsersViewModel(
         IUserRepository userRepository,
-        ExceptionService exceptionService)
+        ExceptionService exceptionService,
+        INotificationService notificationService)
     {
         InitializeCommands();
 
         _userRepository = userRepository;
         _exceptionService = exceptionService;
+        _notificationService = notificationService;
         LoadAllUsersAsync();
     }
 
@@ -35,6 +42,11 @@ public class UsersViewModel : BaseViewModel
 
     public void InitializeCommands()
     {
+        NewUserCommand = new RelayCommand(_ =>
+        {
+            CurrentUser.SelectedUser = null;
+            CurrentUser.SelectedUser = new User { SystemRole = SystemRole.Guest };
+        });
         ShowAllUsersCommand = new RelayCommand(OnShowAllUsersCommandExecuted, CanAllCommandsExecute);
         DeleteUserCommand = new RelayCommand(OnDeleteUserCommandExecuted, CanAllCommandsExecute);
         AddNewUserCommand = new RelayCommand(OnAddNewUserCommandExecuted, CanAllCommandsExecute);
@@ -53,7 +65,9 @@ public class UsersViewModel : BaseViewModel
 
     public async void OnDeleteUserCommandExecuted(object e)
     {
-        await DeleteSelectedUserAsync();
+        if (CurrentUser.SelectedUser is { Id: > 0 } &&
+            _notificationService.ShowConfirmation("Удалить выбранного пользователя?", "Удаление пользователя"))
+            await DeleteSelectedUserAsync();
     }
 
     public async void OnAddNewUserCommandExecuted(object p)
@@ -63,7 +77,9 @@ public class UsersViewModel : BaseViewModel
 
     public async void OnSaveUserCommandExecuted(object e)
     {
-        await SaveUsersChangesAsync();
+        if (CurrentUser.SelectedUser == null) return;
+        if (CurrentUser.SelectedUser.Id == 0) await AddNewUserAsync();
+        else await SaveUsersChangesAsync();
     }
 
 
@@ -94,8 +110,10 @@ public class UsersViewModel : BaseViewModel
         await _exceptionService.SafeExecuteAsync(async () =>
         {
             var newUser = CurrentUser.CreateNewUser();
-            CurrentUser.AllUsers.Add(newUser);
             await _userRepository.AddAsync(newUser);
+            CurrentUser.AllUsers.Add(newUser);
+            CurrentUser.SelectedUser = newUser;
+            _notificationService.ShowInfo("Пользователь добавлен");
         });
     }
 
@@ -106,7 +124,10 @@ public class UsersViewModel : BaseViewModel
             if (CurrentUser.SelectedUser != null)
             {
                 await _userRepository.UpdateAsync(CurrentUser.SelectedUser);
-                MessageBox.Show("Изменения сохранены");
+                var user = CurrentUser.SelectedUser;
+                var index = CurrentUser.AllUsers.IndexOf(user);
+                if (index >= 0) CurrentUser.AllUsers[index] = user;
+                _notificationService.ShowInfo("Изменения сохранены");
             }
         });
     }

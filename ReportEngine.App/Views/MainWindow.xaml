@@ -366,6 +366,7 @@
                             AutoGenerateColumns="False"
                             IsReadOnly="True"
                             MouseDoubleClick="MainDataGrid_OnMouseDoubleClick"
+                            PreviewMouseRightButtonUp="MainDataGrid_OnPreviewMouseRightButtonUp"
                             SelectedItem="{Binding MainWindowModel.SelectedProject}"
                             SelectionUnit="FullRow"
                             Style="{DynamicResource MainWindowDataGridStyle}">
@@ -458,7 +459,7 @@
                                     Header="Маркировка -" />
                             </ui:DataGrid.Columns>
                             <DataGrid.ContextMenu>
-                                <ContextMenu>
+                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                     <MenuItem Command="{Binding MainWindowCommandProvider.EditProjectCommand}" Header="Редактировать проект" />
                                     <MenuItem Command="{Binding MainWindowCommandProvider.CopySelectedProjectCommand}" Header="Копировать проект" />
                                     <MenuItem Command="{Binding MainWindowCommandProvider.RecalculateProjectCommand}" Header="Переформировать" />
