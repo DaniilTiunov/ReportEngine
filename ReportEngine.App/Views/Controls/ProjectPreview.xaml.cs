@@ -59,7 +59,17 @@ public partial class ProjectPreview : UserControl
         var scrollViewer = sender as ScrollViewer;
         if (scrollViewer == null) return;
 
-        // Принудительно прокручиваем ScrollViewer
+        // Give nested lists priority while they can scroll in this direction.
+        var source = e.OriginalSource as DependencyObject;
+        var nestedViewer = source as ScrollViewer ??
+            (source == null ? null : FindVisualParent<ScrollViewer>(source));
+        if (nestedViewer != null && nestedViewer != scrollViewer &&
+            ((e.Delta > 0 && nestedViewer.VerticalOffset > 0) ||
+             (e.Delta < 0 && nestedViewer.VerticalOffset < nestedViewer.ScrollableHeight)))
+        {
+            return;
+        }
+
         scrollViewer.ScrollToVerticalOffset(scrollViewer.VerticalOffset - e.Delta);
         e.Handled = true;
     }

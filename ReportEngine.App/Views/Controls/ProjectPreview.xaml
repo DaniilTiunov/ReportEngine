@@ -21,6 +21,38 @@
         <converters:ByteArrayImageConverter x:Key="ByteArrayImageConverter" />
         <converters:BoolToVisibility x:Key="BoolToVisibility" />
 
+        <!-- Keep long headers from widening the lists beyond their column. -->
+        <Style
+            x:Key="ColumnBoundGroupBoxStyle"
+            BasedOn="{StaticResource {x:Type GroupBox}}"
+            TargetType="GroupBox">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GroupBox">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <ContentPresenter
+                                Margin="5,0,5,4"
+                                ContentSource="Header"
+                                RecognizesAccessKey="True" />
+                            <Border
+                                Grid.Row="1"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                                <ContentPresenter />
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!--
             GridViewColumn does not have MinWidth. The minimum width of its
             header keeps an Auto-sized column readable when its cells are empty
@@ -38,7 +70,9 @@
         <KeyBinding Key="F5" Command="{Binding RefreshCommandAsync}" />
     </UserControl.InputBindings>
 
-    <ScrollViewer PreviewMouseWheel="ScrollViewer_PreviewMouseWheel">
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        PreviewMouseWheel="ScrollViewer_PreviewMouseWheel">
         <!--  Главный грид  -->
         <Grid Margin="10">
             <Grid.RowDefinitions>
@@ -68,10 +102,11 @@
                     MaxHeight="320"
                     Margin="5"
                     Padding="5"
+                    Style="{StaticResource ColumnBoundGroupBoxStyle}"
                     VerticalAlignment="Top"
                     BorderThickness="0">
                     <GroupBox.Header>
-                        <TextBlock>
+                        <TextBlock TextWrapping="Wrap">
                             <Run FontSize="15" Text="⛭ Стенды в проекте — " />
                             <Run
                                 FontSize="15"
@@ -256,25 +291,25 @@
                     MaxHeight="320"
                     Margin="5"
                     Padding="5"
+                    Style="{StaticResource ColumnBoundGroupBoxStyle}"
                     BorderThickness="0">
 
                     <GroupBox.Header>
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Column="0" HorizontalAlignment="Left">
+                            <TextBlock Grid.Column="0" TextWrapping="Wrap">
                                 <Run FontSize="15" Text="⚙️ Обвязки в стенде — " />
                                 <Run
                                     FontSize="15"
                                     FontWeight="Bold"
                                     Text="{Binding CurrentProjectModel.SelectedStand.KKSCode, TargetNullValue='(нет данных)'}" />
                             </TextBlock>
-                            <TextBlock Grid.Column="1" MinWidth="200" />
-                            <TextBlock Grid.Column="2" HorizontalAlignment="Right">
+                            <TextBlock Grid.Column="2" TextAlignment="Right" TextWrapping="Wrap">
                                 <Run FontSize="15" Text="Общее количество датчиков в стенде - " />
                                 <Run Text=" (" />
                                 <Run

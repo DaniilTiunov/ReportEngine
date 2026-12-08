@@ -100,6 +100,25 @@ public partial class MainWindow : MetroWindow //Это так называемы
         await _mainViewModel.OnEditProjectCommandExecuted();
     }
 
+    private void MainDataGrid_OnPreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source ||
+            ItemsControl.ContainerFromElement(MainDataGrid, source) is not DataGridRow row ||
+            MainDataGrid.ContextMenu is not { } menu)
+        {
+            return;
+        }
+
+        // Select the clicked project before commands evaluate their target.
+        MainDataGrid.SelectedItem = row.Item;
+        row.Focus();
+        menu.PlacementTarget = MainDataGrid;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        menu.IsOpen = true;
+        // Prevent a cell's text control from opening its editing menu.
+        e.Handled = true;
+    }
+
     private void ShowAboutProgram(object sender, RoutedEventArgs e) //Просто простые синхронные операции
     {
         var aboutWindow = new AboutProgram(_exceptionService);
